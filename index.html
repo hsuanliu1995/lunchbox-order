@@ -13,6 +13,7 @@
   .banner { background: #fff3cd; border-radius: 8px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; }
   .banner:empty { display: none; }
   .item { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; }
+  .thumb { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; flex: none; background: #eee; }
   .item .name { flex: 1; font-size: 17px; }
   .item .price { display: block; color: #6b6b6b; font-size: 13px; }
   .step { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #ccc; background: #fff; font-size: 20px; line-height: 1; color: #2b2b2b; }
@@ -79,9 +80,10 @@ function demoApi(action, data) {
     open: true,
     deadline: "10:30",
     menu: [
-      { name: "烤雞沙拉", price: 120 },
-      { name: "松阪豬沙拉", price: 140 },
-      { name: "鮮蝦粿條", price: 130 }
+      { name: "烤雞沙拉", price: 120, image: "images/chicken-salad.jpg" },
+      { name: "松阪豬沙拉", price: 150, image: "images/pork-salad.jpg" },
+      { name: "鮮蝦粿條", price: 200, image: "images/shrimp-noodle.jpg" },
+      { name: "川味涼麵", price: 70, image: "images/sichuan-noodle.jpg" }
     ],
     order: demoOrder
   };
@@ -109,6 +111,15 @@ function render() {
 
     const row = document.createElement("div");
     row.className = "item";
+    if (m.image) {
+      const img = document.createElement("img");
+      img.className = "thumb";
+      img.alt = m.name;
+      img.loading = "lazy";
+      img.src = m.image;
+      img.onerror = () => img.remove();
+      row.appendChild(img);
+    }
     const name = document.createElement("div");
     name.className = "name";
     name.textContent = m.name;

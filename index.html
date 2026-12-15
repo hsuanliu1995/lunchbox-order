@@ -291,8 +291,11 @@ function shareCard() {
         ].concat(lines)
       },
       footer: {
-        type: "box", layout: "vertical",
-        contents: [{ type: "button", style: "primary", color: "#06c755", action: { type: "uri", label: "我要點餐", uri: link } }]
+        type: "box", layout: "vertical", spacing: "sm",
+        contents: [
+          { type: "button", style: "primary", color: "#06c755", action: { type: "uri", label: "我要點餐", uri: link } },
+          { type: "button", style: "secondary", action: { type: "uri", label: "加入好友，收訂單通知", uri: "https://line.me/R/ti/p/@641galin" } }
+        ]
       }
     }
   };

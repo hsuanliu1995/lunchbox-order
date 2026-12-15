@@ -25,6 +25,9 @@
   .btn { width: 100%; border: 0; border-radius: 10px; padding: 14px; font-size: 17px; font-weight: 600; background: #06c755; color: #fff; }
   .btn:disabled, .step:disabled { opacity: .4; }
   .link { display: block; margin: 8px auto 0; border: 0; background: none; color: #b3261e; font-size: 14px; }
+  .days { display: flex; gap: 8px; margin-bottom: 12px; }
+  .day { flex: 1; border: 1px solid #d8d4c8; background: #fff; border-radius: 10px; padding: 8px 4px; font-size: 14px; color: #2b2b2b; }
+  .day.on { background: #06c755; border-color: #06c755; color: #fff; font-weight: 600; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -32,6 +35,7 @@
 <main>
   <h1>餐盒點餐</h1>
   <p class="sub" id="who">載入中…</p>
+  <div class="days" id="days"></div>
   <div id="menu"></div>
   <p class="sub" style="margin-top:16px">備註（例如：不要辣、飯少）</p>
   <textarea id="note" maxlength="100"></textarea>
@@ -41,7 +45,7 @@
     <div class="banner" id="msg" role="status"></div>
     <div id="total">合計 0 份，0 元</div>
     <button class="btn" id="submit" disabled>送出訂單</button>
-    <button class="link" id="cancel" hidden>取消我今天的訂單</button>
+    <button class="link" id="cancel" hidden>取消這天的訂單</button>
   </div>
 </footer>
 
@@ -55,7 +59,7 @@ const CONFIG = {
 
 const DEMO = !CONFIG.LIFF_ID || !CONFIG.API_URL;
 const $ = (id) => document.getElementById(id);
-const state = { menu: [], qty: {}, open: false, hasOrder: false, busy: false };
+const state = { menu: [], qty: {}, open: false, hasOrder: false, busy: false, date: "", dates: [] };
 let demoOrder = null;
 
 async function api(action, data = {}) {
@@ -64,7 +68,7 @@ async function api(action, data = {}) {
   const res = await fetch(CONFIG.API_URL, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ action, idToken: liff.getIDToken(), ...data })
+    body: JSON.stringify({ action, idToken: liff.getIDToken(), date: state.date || undefined, ...data })
   });
   const json = await res.json();
   if (!json.ok) throw new Error(json.error || "系統忙碌中，請再試一次");
@@ -78,12 +82,19 @@ function demoApi(action, data) {
     ok: true,
     name: "示範使用者",
     open: true,
-    deadline: "10:30",
+    deadline: "12:00",
+    date: state.date || "2026-01-01",
+    dates: [
+      { value: "2026-01-01", label: "今天 1/1（四）" },
+      { value: "2026-01-02", label: "明天 1/2（五）" },
+      { value: "2026-01-03", label: "後天 1/3（六）" }
+    ],
     menu: [
       { name: "烤雞沙拉", price: 120, image: "images/chicken-salad.jpg" },
       { name: "松阪豬沙拉", price: 150, image: "images/pork-salad.jpg" },
       { name: "鮮蝦粿條", price: 200, image: "images/shrimp-noodle.jpg" },
-      { name: "川味涼麵", price: 70, image: "images/sichuan-noodle.jpg" }
+      { name: "川味涼麵（辣）", price: 70, image: "images/sichuan-noodle.jpg" },
+      { name: "川味涼麵（不辣）", price: 70, image: "images/sichuan-noodle.jpg" }
     ],
     order: demoOrder
   };
@@ -92,12 +103,33 @@ function demoApi(action, data) {
 function apply(data) {
   state.menu = data.menu;
   state.open = data.open;
+  state.date = data.date;
+  state.dates = data.dates;
   state.hasOrder = !!data.order;
   state.qty = {};
   if (data.order) data.order.items.forEach((i) => { state.qty[i.name] = i.qty; });
   $("note").value = data.order ? data.order.note : "";
-  $("who").textContent = data.name + "，今天 " + data.deadline + " 收單";
+  const cur = data.dates.filter((d) => d.value === data.date)[0];
+  $("who").textContent = data.name + "，" + (cur ? cur.label.split(" ")[0] : "") + " " + data.deadline + " 收單";
+  renderDays();
   render();
+}
+
+function renderDays() {
+  const box = $("days");
+  box.textContent = "";
+  state.dates.forEach((d) => {
+    const b = document.createElement("button");
+    b.className = "day" + (d.value === state.date ? " on" : "");
+    b.textContent = d.label;
+    b.disabled = state.busy;
+    b.onclick = () => {
+      if (d.value === state.date) return;
+      state.date = d.value;
+      send("load", {}, "");
+    };
+    box.appendChild(b);
+  });
 }
 
 function render() {
@@ -140,8 +172,7 @@ function render() {
     const num = document.createElement("span");
     num.className = "qty";
     num.textContent = q;
-    row.append(name, step("−", -1, q <= 0), num, step("＋", 1, q >= 20));
-    box.appendChild(row);
+    row.append(name, step("−", -1, q <= 0), num, step("＋", 1, q >= 20));    box.appendChild(row);
   });
   $("total").textContent = "合計 " + count + " 份，" + sum + " 元";
   $("submit").textContent = state.hasOrder ? "更新訂單" : "送出訂單";
@@ -159,7 +190,7 @@ async function send(action, data, done) {
     const result = await api(action, data);
     state.busy = false;
     apply(result);
-    $("msg").textContent = done;
+    $("msg").textContent = done || (state.open ? "" : "這一天已經收單了。");
   } catch (e) {
     state.busy = false;
     $("msg").textContent = e.message;
@@ -175,7 +206,7 @@ $("submit").onclick = () => {
 };
 
 $("cancel").onclick = () => {
-  if (confirm("確定要取消今天的訂單嗎？")) send("cancel", {}, "已取消你今天的訂單。");
+  if (confirm("確定要取消這天的訂單嗎？")) send("cancel", {}, "已取消這天的訂單。");
 };
 
 (async function start() {
@@ -186,7 +217,7 @@ $("cancel").onclick = () => {
     }
     apply(await api("load"));
     if (DEMO) $("msg").textContent = "示範模式：訂單不會儲存。";
-    else if (!state.open) $("msg").textContent = "今天已經收單了。";
+    else if (!state.open) $("msg").textContent = "這一天已經收單了。";
   } catch (e) {
     $("who").textContent = "";
     $("msg").textContent = "載入失敗：" + e.message;

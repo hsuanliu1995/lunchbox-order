@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>餐盒點餐</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; background: #f6f4ef; color: #2b2b2b; }
+  main { max-width: 480px; margin: 0 auto; padding: 16px 16px 210px; }
+  h1 { font-size: 22px; margin: 4px 0; }
+  .sub { color: #6b6b6b; font-size: 14px; margin: 0 0 12px; }
+  .banner { background: #fff3cd; border-radius: 8px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; }
+  .banner:empty { display: none; }
+  .item { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; }
+  .item .name { flex: 1; font-size: 17px; }
+  .item .price { display: block; color: #6b6b6b; font-size: 13px; }
+  .step { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #ccc; background: #fff; font-size: 20px; line-height: 1; color: #2b2b2b; }
+  .qty { width: 24px; text-align: center; font-size: 17px; }
+  textarea { width: 100%; min-height: 64px; border: 1px solid #ddd; border-radius: 12px; padding: 10px; font: inherit; }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #e5e2da; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+  footer > div { max-width: 448px; margin: 0 auto; }
+  #total { font-weight: 600; margin-bottom: 8px; }
+  .btn { width: 100%; border: 0; border-radius: 10px; padding: 14px; font-size: 17px; font-weight: 600; background: #06c755; color: #fff; }
+  .btn:disabled, .step:disabled { opacity: .4; }
+  .link { display: block; margin: 8px auto 0; border: 0; background: none; color: #b3261e; font-size: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>餐盒點餐</h1>
+  <p class="sub" id="who">載入中…</p>
+  <div id="menu"></div>
+  <p class="sub" style="margin-top:16px">備註（例如：不要辣、飯少）</p>
+  <textarea id="note" maxlength="100"></textarea>
+</main>
+<footer>
+  <div>
+    <div class="banner" id="msg" role="status"></div>
+    <div id="total">合計 0 份，0 元</div>
+    <button class="btn" id="submit" disabled>送出訂單</button>
+    <button class="link" id="cancel" hidden>取消我今天的訂單</button>
+  </div>
+</footer>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+// ===== 上線時只要填這兩個值；留空就是「示範模式」 =====
+const CONFIG = {
+  LIFF_ID: "",   // LINE Developers 的 LIFF ID
+  API_URL: ""    // Apps Script 網頁應用程式網址（結尾是 /exec）
+};
+
+const DEMO = !CONFIG.LIFF_ID || !CONFIG.API_URL;
+const $ = (id) => document.getElementById(id);
+const state = { menu: [], qty: {}, open: false, hasOrder: false, busy: false };
+let demoOrder = null;
+
+async function api(action, data = {}) {
+  if (DEMO) return demoApi(action, data);
+  // 用 text/plain 避免瀏覽器先送 OPTIONS（Apps Script 不支援）
+  const res = await fetch(CONFIG.API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action, idToken: liff.getIDToken(), ...data })
+  });
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error || "系統忙碌中，請再試一次");
+  return json;
+}
+
+function demoApi(action, data) {
+  if (action === "order") demoOrder = { items: data.items, note: data.note };
+  if (action === "cancel") demoOrder = null;
+  return {
+    ok: true,
+    name: "示範使用者",
+    open: true,
+    deadline: "10:30",
+    menu: [
+      { name: "烤雞沙拉", price: 120 },
+      { name: "松阪豬沙拉", price: 140 },
+      { name: "鮮蝦粿條", price: 130 }
+    ],
+    order: demoOrder
+  };
+}
+
+function apply(data) {
+  state.menu = data.menu;
+  state.open = data.open;
+  state.hasOrder = !!data.order;
+  state.qty = {};
+  if (data.order) data.order.items.forEach((i) => { state.qty[i.name] = i.qty; });
+  $("note").value = data.order ? data.order.note : "";
+  $("who").textContent = data.name + "，今天 " + data.deadline + " 收單";
+  render();
+}
+
+function render() {
+  const box = $("menu");
+  box.textContent = "";
+  let count = 0, sum = 0;
+  state.menu.forEach((m) => {
+    const q = state.qty[m.name] || 0;
+    count += q;
+    sum += q * m.price;
+
+    const row = document.createElement("div");
+    row.className = "item";
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = m.name;
+    const price = document.createElement("span");
+    price.className = "price";
+    price.textContent = m.price + " 元";
+    name.appendChild(price);
+
+    const step = (label, delta, disabled) => {
+      const b = document.createElement("button");
+      b.className = "step";
+      b.textContent = label;
+      b.setAttribute("aria-label", m.name + (delta > 0 ? "加一份" : "減一份"));
+      b.disabled = disabled || !state.open || state.busy;
+      b.onclick = () => { state.qty[m.name] = q + delta; $("msg").textContent = ""; render(); };
+      return b;
+    };
+    const num = document.createElement("span");
+    num.className = "qty";
+    num.textContent = q;
+    row.append(name, step("−", -1, q <= 0), num, step("＋", 1, q >= 20));
+    box.appendChild(row);
+  });
+  $("total").textContent = "合計 " + count + " 份，" + sum + " 元";
+  $("submit").textContent = state.hasOrder ? "更新訂單" : "送出訂單";
+  $("submit").disabled = !state.open || state.busy || count === 0;
+  $("cancel").hidden = !state.hasOrder || !state.open;
+  $("cancel").disabled = state.busy;
+  $("note").disabled = !state.open;
+}
+
+async function send(action, data, done) {
+  state.busy = true;
+  $("msg").textContent = "處理中…";
+  render();
+  try {
+    const result = await api(action, data);
+    state.busy = false;
+    apply(result);
+    $("msg").textContent = done;
+  } catch (e) {
+    state.busy = false;
+    $("msg").textContent = e.message;
+    render();
+  }
+}
+
+$("submit").onclick = () => {
+  const items = state.menu
+    .filter((m) => state.qty[m.name] > 0)
+    .map((m) => ({ name: m.name, qty: state.qty[m.name] }));
+  send("order", { items, note: $("note").value.trim() }, "✅ 已收到你的訂單，收單前都可以回來修改。");
+};
+
+$("cancel").onclick = () => {
+  if (confirm("確定要取消今天的訂單嗎？")) send("cancel", {}, "已取消你今天的訂單。");
+};
+
+(async function start() {
+  try {
+    if (!DEMO) {
+      await liff.init({ liffId: CONFIG.LIFF_ID });
+      if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+    }
+    apply(await api("load"));
+    if (DEMO) $("msg").textContent = "示範模式：訂單不會儲存。";
+    else if (!state.open) $("msg").textContent = "今天已經收單了。";
+  } catch (e) {
+    $("who").textContent = "";
+    $("msg").textContent = "載入失敗：" + e.message;
+  }
+})();
+</script>
+</body>
+</html>

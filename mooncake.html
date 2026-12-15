@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>瑞慶小食光　月餅預購</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; background: #f6f4ef; color: #2b2b2b; }
+  main { max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; }
+  h1 { font-size: 22px; margin: 4px 0; }
+  h2 { font-size: 16px; margin: 22px 0 8px; }
+  .sub { color: #6b6b6b; font-size: 14px; margin: 0 0 12px; line-height: 1.6; }
+  .info { background: #e8f5ec; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; line-height: 1.6; white-space: pre-line; }
+  .info:empty { display: none; }
+  .info.warn { background: #fff3cd; }
+  .item { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; }
+  .thumb { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; flex: none; background: #eee; }
+  .item .name { flex: 1; font-size: 16px; }
+  .item .desc { display: block; color: #6b6b6b; font-size: 13px; margin-top: 2px; line-height: 1.4; }
+  .item .price { display: block; color: #2b2b2b; font-size: 14px; margin-top: 2px; }
+  .item .left { color: #b3261e; font-size: 12px; }
+  .qty { width: 64px; border: 1px solid #ddd; border-radius: 10px; padding: 8px; font: inherit; text-align: center; background: #fff; }
+  label.lbl { display: block; font-size: 14px; margin: 12px 0 4px; }
+  .req::after { content: " *"; color: #b3261e; }
+  .field { width: 100%; border: 1px solid #ddd; border-radius: 12px; padding: 10px; font: inherit; background: #fff; }
+  textarea.field { min-height: 72px; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .methods { display: flex; gap: 12px; }
+  .methods label { flex: 1; background: #fff; border: 1px solid #d8d4c8; border-radius: 10px; padding: 12px; font-size: 16px; text-align: center; }
+  #sum { font-weight: 600; margin: 16px 0 8px; line-height: 1.6; }
+  .btn { width: 100%; border: 0; border-radius: 10px; padding: 14px; font-size: 17px; font-weight: 600; background: #06c755; color: #fff; }
+  .btn:disabled { opacity: .4; }
+  #err { color: #b3261e; font-size: 14px; margin-top: 8px; min-height: 1em; }
+  .done { background: #fff; border-radius: 12px; padding: 20px 16px; text-align: center; line-height: 1.8; }
+  .done b { font-size: 18px; }
+  .hp { position: absolute; left: -9999px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🥮 瑞慶小食光　月餅預購</h1>
+  <p class="sub">送出預購後，我們會與您聯繫確認內容、付款方式與取貨細節。這張表單送出後還不算付款完成。</p>
+  <div class="info" id="notice"></div>
+  <div class="info warn" id="closed" hidden></div>
+
+  <form id="form" autocomplete="on" novalidate hidden>
+    <h2>1. 選擇禮盒與數量</h2>
+    <div id="menu"></div>
+
+    <h2>2. 取貨方式</h2>
+    <div class="row">
+      <div>
+        <label class="lbl req" for="date">取貨／到貨日期</label>
+        <input class="field" type="date" id="date">
+      </div>
+    </div>
+    <label class="lbl req">方式</label>
+    <div class="methods">
+      <label><input type="radio" name="method" value="自取" checked> 自取</label>
+      <label><input type="radio" name="method" value="宅配"> 宅配／送到府</label>
+    </div>
+    <div id="addr-box" hidden>
+      <label class="lbl req" for="addr">收件地址</label>
+      <input class="field" id="addr" maxlength="100" autocomplete="street-address">
+    </div>
+
+    <h2>3. 聯絡資料</h2>
+    <div class="row">
+      <div>
+        <label class="lbl req" for="name">姓名</label>
+        <input class="field" id="name" maxlength="30" autocomplete="name">
+      </div>
+      <div>
+        <label class="lbl req" for="phone">手機</label>
+        <input class="field" id="phone" type="tel" maxlength="20" autocomplete="tel" placeholder="09xx-xxx-xxx">
+      </div>
+    </div>
+    <label class="lbl" for="email">Email（選填）</label>
+    <input class="field" id="email" type="email" maxlength="80" autocomplete="email">
+
+    <h2>4. 公司訂購／發票（選填）</h2>
+    <label class="lbl" for="company">公司名稱</label>
+    <input class="field" id="company" maxlength="60" autocomplete="organization">
+    <div class="row">
+      <div>
+        <label class="lbl" for="invoice">發票／收據</label>
+        <select class="field" id="invoice">
+          <option>不需要</option>
+          <option>二聯式發票</option>
+          <option>三聯式發票（需統編）</option>
+          <option>收據</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl" for="taxid">統一編號</label>
+        <input class="field" id="taxid" inputmode="numeric" maxlength="8" placeholder="8 碼數字">
+      </div>
+    </div>
+    <label class="lbl" for="note">備註（送禮小卡、過敏、其他需求）</label>
+    <textarea class="field" id="note" maxlength="200"></textarea>
+
+    <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+    <div id="sum"></div>
+    <button class="btn" id="submit" type="submit">送出預購</button>
+    <div id="err" role="alert"></div>
+  </form>
+
+  <div class="done" id="done" hidden></div>
+</main>
+
+<script>
+const CONFIG = {
+  API_URL: "https://script.google.com/macros/s/AKfycbzMhpyzhby3shHABw67G27qvIHph0Dcnajnpdl5GXZyAG1O3DRYrocxtCCzQ0ZHiHte7Q/exec"
+};
+const IMG_BASE = "https://hsuanliu1995.github.io/lunchbox-order/";
+const $ = id => document.getElementById(id);
+let items = [];
+
+async function api(action, data = {}) {
+  const res = await fetch(CONFIG.API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action, ...data })
+  });
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error || "系統忙碌中，請再試一次");
+  return json;
+}
+
+function ymd(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function qtys() {
+  return items.map((m, i) => ({ name: m.name, price: m.price, qty: Math.max(0, parseInt($("q" + i).value, 10) || 0) }));
+}
+
+function refresh() {
+  const rows = qtys();
+  const n = rows.reduce((s, r) => s + r.qty, 0);
+  const sum = rows.reduce((s, r) => s + r.qty * r.price, 0);
+  $("sum").textContent = n ? "合計 " + n + " 份，" + sum + " 元" : "";
+}
+
+async function init() {
+  const info = await api("moonMenu");
+  items = info.items;
+  $("notice").textContent = info.notice || "";
+  if (!info.open) {
+    $("closed").hidden = false;
+    $("closed").textContent = items.length ? "預購已截止，謝謝您的支持。" : "月餅預購尚未開放，請稍後再來看看，或加入官方帳號收開賣通知。";
+    return;
+  }
+  $("form").hidden = false;
+  $("menu").innerHTML = items.map((m, i) =>
+    '<div class="item">' +
+    (m.image ? '<img class="thumb" alt="" src="' + IMG_BASE + encodeURI(m.image) + '">' : "") +
+    '<div class="name">' + esc(m.name) +
+    (m.desc ? '<span class="desc">' + esc(m.desc) + "</span>" : "") +
+    '<span class="price">' + m.price + " 元" +
+    (m.left !== null ? ' <span class="left">' + (m.left > 0 ? "限量，剩 " + m.left + " 份" : "已售完") + "</span>" : "") +
+    "</span></div>" +
+    '<input class="qty" id="q' + i + '" type="number" min="0" max="' + (m.left !== null ? m.left : 500) + '" inputmode="numeric" placeholder="0"' +
+    (m.left === 0 ? " disabled" : "") + ">" +
+    "</div>").join("");
+  items.forEach((_, i) => $("q" + i).addEventListener("input", refresh));
+  const min = new Date(); min.setDate(min.getDate() + info.leadDays);
+  let lo = ymd(min);
+  if (info.from && info.from > lo) lo = info.from;
+  $("date").min = lo;
+  if (info.to) $("date").max = info.to;
+}
+
+document.querySelectorAll('input[name="method"]').forEach(r => r.addEventListener("change", () => {
+  $("addr-box").hidden = document.querySelector('input[name="method"]:checked').value !== "宅配";
+}));
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("err").textContent = "";
+  const lines = qtys().filter(r => r.qty > 0).map(r => ({ name: r.name, qty: r.qty }));
+  const method = document.querySelector('input[name="method"]:checked').value;
+  const v = id => $(id).value.trim();
+  let msg = "";
+  if (!lines.length) msg = "請至少選一項禮盒";
+  else if (!v("date") || v("date") < $("date").min) msg = "請選擇 " + $("date").min + " 之後的取貨日期";
+  else if ($("date").max && v("date") > $("date").max) msg = "取貨日期最晚是 " + $("date").max;
+  else if (method === "宅配" && !v("addr")) msg = "宅配請填寫收件地址";
+  else if (!v("name")) msg = "請填寫姓名";
+  else if (!/^[0-9+\-\s()]{8,20}$/.test(v("phone"))) msg = "請填寫正確的手機號碼";
+  else if (v("email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("email"))) msg = "Email 格式不正確";
+  else if (v("taxid") && !/^[0-9]{8}$/.test(v("taxid"))) msg = "統一編號請填 8 碼數字";
+  else if ($("invoice").value.indexOf("三聯") >= 0 && !v("taxid")) msg = "三聯式發票需要填統一編號";
+  if (msg) { $("err").textContent = msg; return; }
+
+  $("submit").disabled = true;
+  $("submit").textContent = "送出中…";
+  try {
+    const r = await api("moonOrder", {
+      items: lines, method, date: v("date"), address: v("addr"), name: v("name"), phone: v("phone"),
+      email: v("email"), company: v("company"), invoice: $("invoice").value, taxId: v("taxid"),
+      note: v("note"), website: v("website")
+    });
+    $("form").hidden = true;
+    $("done").hidden = false;
+    $("done").innerHTML = "<b>✅ 已收到預購</b><br>預購編號：" + esc(r.id) +
+      "<br>共 " + r.count + " 份，" + r.total + " 元<br>我們會與 " + esc(v("name")) +
+      " 聯繫，確認付款方式與取貨細節。<br>也歡迎加入官方帳號：<br>" +
+      '<a href="https://line.me/R/ti/p/@641galin">瑞慶小食光 LINE 官方帳號</a>';
+    window.scrollTo(0, 0);
+  } catch (err) {
+    $("err").textContent = String(err.message || err);
+    $("submit").disabled = false;
+    $("submit").textContent = "送出預購";
+  }
+});
+
+init().catch(err => { $("closed").hidden = false; $("closed").textContent = "載入失敗：" + String(err.message || err); });
+</script>
+</body>
+</html>

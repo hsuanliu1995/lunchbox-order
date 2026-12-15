@@ -215,7 +215,13 @@ $("cancel").onclick = () => {
 function shareCard() {
   const link = "https://liff.line.me/" + CONFIG.LIFF_ID;
   const text = (t, extra) => Object.assign({ type: "text", text: t, wrap: true }, extra || {});
-  const lines = state.menu.map((m) => text(m.name + "　" + m.price + " 元", { size: "sm", color: "#555555" }));
+  const lines = state.menu.map((m) => ({
+    type: "box", layout: "horizontal",
+    contents: [
+      text(m.name, { size: "sm", color: "#555555", flex: 1 }),
+      text(m.price + " 元", { size: "sm", color: "#555555", align: "end", flex: 0 })
+    ]
+  }));
   const card = {
     type: "flex",
     altText: "餐盒點餐開始囉！" + state.deadline + " 收單",

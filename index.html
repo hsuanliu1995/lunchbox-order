@@ -28,6 +28,7 @@
   .days { display: flex; gap: 8px; margin-bottom: 12px; }
   .day { flex: 1; border: 1px solid #d8d4c8; background: #fff; border-radius: 10px; padding: 8px 4px; font-size: 14px; color: #2b2b2b; }
   .day.on { background: #06c755; border-color: #06c755; color: #fff; font-weight: 600; }
+  .share { display: block; width: 100%; margin-top: 16px; border: 1px solid #06c755; background: #fff; color: #06a948; border-radius: 10px; padding: 12px; font-size: 15px; font-weight: 600; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -39,6 +40,7 @@
   <div id="menu"></div>
   <p class="sub" style="margin-top:16px">備註（例如：不要辣、飯少）</p>
   <textarea id="note" maxlength="100"></textarea>
+  <button class="share" id="share" hidden>📣 分享點餐連結到群組</button>
 </main>
 <footer>
   <div>
@@ -59,7 +61,7 @@ const CONFIG = {
 
 const DEMO = !CONFIG.LIFF_ID || !CONFIG.API_URL;
 const $ = (id) => document.getElementById(id);
-const state = { menu: [], qty: {}, open: false, hasOrder: false, busy: false, date: "", dates: [] };
+const state = { menu: [], qty: {}, open: false, hasOrder: false, busy: false, date: "", dates: [], deadline: "" };
 let demoOrder = null;
 
 async function api(action, data = {}) {
@@ -105,6 +107,7 @@ function apply(data) {
   state.open = data.open;
   state.date = data.date;
   state.dates = data.dates;
+  state.deadline = data.deadline;
   state.hasOrder = !!data.order;
   state.qty = {};
   if (data.order) data.order.items.forEach((i) => { state.qty[i.name] = i.qty; });
@@ -209,6 +212,35 @@ $("cancel").onclick = () => {
   if (confirm("確定要取消這天的訂單嗎？")) send("cancel", {}, "已取消這天的訂單。");
 };
 
+function shareCard() {
+  const link = "https://liff.line.me/" + CONFIG.LIFF_ID;
+  const text = (t, extra) => Object.assign({ type: "text", text: t, wrap: true }, extra || {});
+  const lines = state.menu.map((m) => text(m.name + "　" + m.price + " 元", { size: "sm", color: "#555555" }));
+  const card = {
+    type: "flex",
+    altText: "餐盒點餐開始囉！" + state.deadline + " 收單",
+    contents: {
+      type: "bubble",
+      body: {
+        type: "box", layout: "vertical", spacing: "sm",
+        contents: [
+          text("🍱 餐盒點餐", { weight: "bold", size: "xl" }),
+          text("每天 " + state.deadline + " 收單，可預訂今天～後天", { size: "sm", color: "#b3261e" }),
+          { type: "separator", margin: "md" }
+        ].concat(lines)
+      },
+      footer: {
+        type: "box", layout: "vertical",
+        contents: [{ type: "button", style: "primary", color: "#06c755", action: { type: "uri", label: "我要點餐", uri: link } }]
+      }
+    }
+  };
+  liff.shareTargetPicker([card]).then((res) => {
+    if (res) $("msg").textContent = "✅ 已分享到聊天室。";
+  }).catch((e) => { $("msg").textContent = "分享失敗：" + e.message; });
+}
+$("share").onclick = shareCard;
+
 (async function start() {
   try {
     if (!DEMO) {
@@ -216,6 +248,7 @@ $("cancel").onclick = () => {
       if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
     }
     apply(await api("load"));
+    if (!DEMO && liff.isApiAvailable("shareTargetPicker")) $("share").hidden = false;
     if (DEMO) $("msg").textContent = "示範模式：訂單不會儲存。";
     else if (!state.open) $("msg").textContent = "這一天已經收單了。";
   } catch (e) {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>餐盒點餐</title>
+<title>瑞慶小食光</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; background: #f6f4ef; color: #2b2b2b; }
@@ -40,7 +40,7 @@
 </head>
 <body>
 <main>
-  <h1>餐盒點餐</h1>
+  <h1>瑞慶小食光</h1>
   <p class="sub" id="who">載入中…</p>
   <div class="days" id="days"></div>
   <div class="info" id="info"></div>
@@ -278,13 +278,13 @@ function shareCard() {
   }));
   const card = {
     type: "flex",
-    altText: "餐盒點餐開始囉！" + state.deadline + " 收單",
+    altText: "瑞慶小食光開始點餐囉！" + state.deadline + " 收單",
     contents: {
       type: "bubble",
       body: {
         type: "box", layout: "vertical", spacing: "sm",
         contents: [
-          text("🍱 餐盒點餐", { weight: "bold", size: "xl" }),
+          text("🍱 瑞慶小食光", { weight: "bold", size: "xl" }),
           text("每天 " + state.deadline + " 收單，可預訂今天～後天", { size: "sm", color: "#b3261e" }),
           text(state.minTotal > 0 ? "🚚 可自取或外送；外送訂單合計滿 " + state.minTotal + " 元才送" : "🚚 可自取或外送", { size: "sm", color: "#555555" }),
           { type: "separator", margin: "md" }

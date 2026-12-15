@@ -29,6 +29,11 @@
   .day { flex: 1; border: 1px solid #d8d4c8; background: #fff; border-radius: 10px; padding: 8px 4px; font-size: 14px; color: #2b2b2b; }
   .day.on { background: #06c755; border-color: #06c755; color: #fff; font-weight: 600; }
   .share { display: block; width: 100%; margin-top: 16px; border: 1px solid #06c755; background: #fff; color: #06a948; border-radius: 10px; padding: 12px; font-size: 15px; font-weight: 600; }
+  .info { background: #e8f5ec; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; line-height: 1.6; }
+  .info.warn { background: #fff3cd; }
+  .info:empty { display: none; }
+  .methods { display: flex; gap: 12px; }
+  .methods label { flex: 1; background: #fff; border: 1px solid #d8d4c8; border-radius: 10px; padding: 12px; font-size: 16px; text-align: center; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -37,7 +42,13 @@
   <h1>餐盒點餐</h1>
   <p class="sub" id="who">載入中…</p>
   <div class="days" id="days"></div>
+  <div class="info" id="info"></div>
   <div id="menu"></div>
+  <p class="sub" style="margin-top:16px">取餐方式</p>
+  <div class="methods">
+    <label><input type="radio" name="method" id="m-pick" value="自取" checked> 自取</label>
+    <label><input type="radio" name="method" id="m-ship" value="外送"> 外送</label>
+  </div>
   <p class="sub" style="margin-top:16px">備註（例如：不要辣、飯少）</p>
   <textarea id="note" maxlength="100"></textarea>
   <button class="share" id="share" hidden>📣 分享點餐連結到群組</button>
@@ -61,7 +72,7 @@ const CONFIG = {
 
 const DEMO = !CONFIG.LIFF_ID || !CONFIG.API_URL;
 const $ = (id) => document.getElementById(id);
-const state = { menu: [], qty: {}, open: false, hasOrder: false, busy: false, date: "", dates: [], deadline: "" };
+const state = { menu: [], qty: {}, open: false, hasOrder: false, busy: false, date: "", dates: [], deadline: "", minTotal: 0, notice: "", deliveryTotal: 0, method: "自取" };
 let demoOrder = null;
 
 async function api(action, data = {}) {
@@ -108,6 +119,11 @@ function apply(data) {
   state.date = data.date;
   state.dates = data.dates;
   state.deadline = data.deadline;
+  state.minTotal = data.minTotal || 0;
+  state.notice = data.notice || "";
+  state.deliveryTotal = data.deliveryTotal || 0;
+  state.method = data.order && data.order.method ? data.order.method : state.method;
+  $(state.method === "外送" ? "m-ship" : "m-pick").checked = true;
   state.hasOrder = !!data.order;
   state.qty = {};
   if (data.order) data.order.items.forEach((i) => { state.qty[i.name] = i.qty; });
@@ -115,7 +131,26 @@ function apply(data) {
   const cur = data.dates.filter((d) => d.value === data.date)[0];
   $("who").textContent = data.name + "，" + (cur ? cur.label.split(" ")[0] : "") + " " + data.deadline + " 收單";
   renderDays();
+  renderInfo();
   render();
+}
+
+function renderInfo() {
+  const box = $("info");
+  box.textContent = "";
+  const add = (text) => { const p = document.createElement("div"); p.textContent = text; box.appendChild(p); };
+  if (state.notice) add(state.notice);
+  let warn = false;
+  if (state.minTotal > 0) {
+    const gap = state.minTotal - state.deliveryTotal;
+    if (gap > 0) {
+      warn = true;
+      add("🚚 外送訂單合計滿 " + state.minTotal + " 元才會送（自取不受限）。目前外送合計 " + state.deliveryTotal + " 元，還差 " + gap + " 元。");
+    } else {
+      add("✅ 外送訂單已達 " + state.minTotal + " 元門檻（目前 " + state.deliveryTotal + " 元）。");
+    }
+  }
+  box.className = "info" + (warn ? " warn" : "");
 }
 
 function renderDays() {
@@ -183,6 +218,7 @@ function render() {
   $("cancel").hidden = !state.hasOrder || !state.open;
   $("cancel").disabled = state.busy;
   $("note").disabled = !state.open;
+  $("m-pick").disabled = $("m-ship").disabled = !state.open || state.busy;
 }
 
 async function send(action, data, done) {
@@ -205,7 +241,8 @@ $("submit").onclick = () => {
   const items = state.menu
     .filter((m) => state.qty[m.name] > 0)
     .map((m) => ({ name: m.name, qty: state.qty[m.name] }));
-  send("order", { items, note: $("note").value.trim() }, "✅ 已收到你的訂單，收單前都可以回來修改。");
+  const method = $("m-ship").checked ? "外送" : "自取";
+  send("order", { items, note: $("note").value.trim(), method }, "✅ 已收到你的訂單，收單前都可以回來修改。");
 };
 
 $("cancel").onclick = () => {
@@ -232,6 +269,7 @@ function shareCard() {
         contents: [
           text("🍱 餐盒點餐", { weight: "bold", size: "xl" }),
           text("每天 " + state.deadline + " 收單，可預訂今天～後天", { size: "sm", color: "#b3261e" }),
+          text(state.minTotal > 0 ? "🚚 可自取或外送；外送訂單合計滿 " + state.minTotal + " 元才送" : "🚚 可自取或外送", { size: "sm", color: "#555555" }),
           { type: "separator", margin: "md" }
         ].concat(lines)
       },

@@ -34,6 +34,7 @@
   .info:empty { display: none; }
   .methods { display: flex; gap: 12px; }
   .methods label { flex: 1; background: #fff; border: 1px solid #d8d4c8; border-radius: 10px; padding: 12px; font-size: 16px; text-align: center; }
+  .field { width: 100%; border: 1px solid #ddd; border-radius: 12px; padding: 10px; font: inherit; background: #fff; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -48,6 +49,12 @@
   <div class="methods">
     <label><input type="radio" name="method" id="m-pick" value="自取" checked> 自取</label>
     <label><input type="radio" name="method" id="m-ship" value="外送"> 外送</label>
+  </div>
+  <div id="ship-box" hidden>
+    <p class="sub" style="margin-top:16px">外送地址（必填）</p>
+    <input id="addr" class="field" type="text" maxlength="100" placeholder="例如：桃園區○○路○號○樓">
+    <p class="sub" style="margin-top:12px">聯絡手機（必填）</p>
+    <input id="phone" class="field" type="tel" inputmode="tel" maxlength="20" placeholder="例如：0912345678">
   </div>
   <p class="sub" style="margin-top:16px">備註（例如：不要辣、飯少）</p>
   <textarea id="note" maxlength="100"></textarea>
@@ -124,6 +131,7 @@ function apply(data) {
   state.deliveryTotal = data.deliveryTotal || 0;
   state.method = data.order && data.order.method ? data.order.method : state.method;
   $(state.method === "外送" ? "m-ship" : "m-pick").checked = true;
+  if (data.order) { $("addr").value = data.order.address || ""; $("phone").value = data.order.phone || ""; }
   state.hasOrder = !!data.order;
   state.qty = {};
   if (data.order) data.order.items.forEach((i) => { state.qty[i.name] = i.qty; });
@@ -219,6 +227,8 @@ function render() {
   $("cancel").disabled = state.busy;
   $("note").disabled = !state.open;
   $("m-pick").disabled = $("m-ship").disabled = !state.open || state.busy;
+  $("ship-box").hidden = !$("m-ship").checked;
+  $("addr").disabled = $("phone").disabled = !state.open || state.busy;
 }
 
 async function send(action, data, done) {
@@ -242,8 +252,15 @@ $("submit").onclick = () => {
     .filter((m) => state.qty[m.name] > 0)
     .map((m) => ({ name: m.name, qty: state.qty[m.name] }));
   const method = $("m-ship").checked ? "外送" : "自取";
-  send("order", { items, note: $("note").value.trim(), method }, "✅ 已收到你的訂單，收單前都可以回來修改。");
+  const address = $("addr").value.trim(), phone = $("phone").value.trim();
+  if (method === "外送") {
+    if (!address) { $("msg").textContent = "外送請填寫地址"; return; }
+    if (!/^[0-9+\-\s()]{8,20}$/.test(phone)) { $("msg").textContent = "外送請填寫正確的手機號碼"; return; }
+  }
+  send("order", { items, note: $("note").value.trim(), method, address, phone }, "✅ 已收到你的訂單，收單前都可以回來修改。");
 };
+
+$("m-pick").onchange = $("m-ship").onchange = () => { $("ship-box").hidden = !$("m-ship").checked; };
 
 $("cancel").onclick = () => {
   if (confirm("確定要取消這天的訂單嗎？")) send("cancel", {}, "已取消這天的訂單。");

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>瑞慶小食光　企業團購</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; background: #f6f4ef; color: #2b2b2b; }
+  main { max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; }
+  h1 { font-size: 22px; margin: 4px 0; }
+  h2 { font-size: 16px; margin: 22px 0 8px; }
+  .sub { color: #6b6b6b; font-size: 14px; margin: 0 0 12px; line-height: 1.6; }
+  .info { background: #e8f5ec; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; line-height: 1.6; }
+  .item { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; }
+  .thumb { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; flex: none; background: #eee; }
+  .item .name { flex: 1; font-size: 16px; }
+  .item .price { display: block; color: #6b6b6b; font-size: 13px; }
+  .qty { width: 64px; border: 1px solid #ddd; border-radius: 10px; padding: 8px; font: inherit; text-align: center; background: #fff; }
+  label.lbl { display: block; font-size: 14px; margin: 12px 0 4px; }
+  .req::after { content: " *"; color: #b3261e; }
+  .field { width: 100%; border: 1px solid #ddd; border-radius: 12px; padding: 10px; font: inherit; background: #fff; }
+  textarea.field { min-height: 72px; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .methods { display: flex; gap: 12px; }
+  .methods label { flex: 1; background: #fff; border: 1px solid #d8d4c8; border-radius: 10px; padding: 12px; font-size: 16px; text-align: center; }
+  #sum { font-weight: 600; margin: 16px 0 8px; line-height: 1.6; }
+  .btn { width: 100%; border: 0; border-radius: 10px; padding: 14px; font-size: 17px; font-weight: 600; background: #06c755; color: #fff; }
+  .btn:disabled { opacity: .4; }
+  #err { color: #b3261e; font-size: 14px; margin-top: 8px; min-height: 1em; }
+  .done { background: #fff; border-radius: 12px; padding: 20px 16px; text-align: center; line-height: 1.8; }
+  .done b { font-size: 18px; }
+  .hp { position: absolute; left: -9999px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🍱 瑞慶小食光　企業團購</h1>
+  <p class="sub">公司、機關、診所、學校的訂餐，填寫後我們會在 1 個工作天內與您聯繫，確認報價、付款方式與送達細節。這張表單送出後還不算成立訂單。</p>
+  <div class="info" id="rule"></div>
+
+  <form id="form" autocomplete="on" novalidate>
+    <h2>1. 選擇餐點與份數</h2>
+    <div id="menu"></div>
+
+    <h2>2. 送餐資訊</h2>
+    <div class="row">
+      <div>
+        <label class="lbl req" for="date">需要日期</label>
+        <input class="field" type="date" id="date">
+      </div>
+      <div>
+        <label class="lbl req" for="time">送達／取餐時間</label>
+        <input class="field" type="time" id="time">
+      </div>
+    </div>
+    <label class="lbl req">取餐方式</label>
+    <div class="methods">
+      <label><input type="radio" name="method" value="外送" checked> 外送到公司</label>
+      <label><input type="radio" name="method" value="自取"> 自取</label>
+    </div>
+    <div id="addr-box">
+      <label class="lbl req" for="addr">送達地址（含樓層）</label>
+      <input class="field" id="addr" maxlength="100" placeholder="例：桃園區○○路○號 5 樓">
+    </div>
+
+    <h2>3. 聯絡與發票</h2>
+    <label class="lbl req" for="company">公司／單位名稱</label>
+    <input class="field" id="company" maxlength="60" autocomplete="organization">
+    <div class="row">
+      <div>
+        <label class="lbl req" for="contact">聯絡人</label>
+        <input class="field" id="contact" maxlength="30" autocomplete="name">
+      </div>
+      <div>
+        <label class="lbl req" for="phone">手機</label>
+        <input class="field" id="phone" type="tel" maxlength="20" autocomplete="tel" placeholder="09xx-xxx-xxx">
+      </div>
+    </div>
+    <label class="lbl" for="email">Email（選填）</label>
+    <input class="field" id="email" type="email" maxlength="80" autocomplete="email">
+    <div class="row">
+      <div>
+        <label class="lbl" for="invoice">發票／收據</label>
+        <select class="field" id="invoice">
+          <option>不需要</option>
+          <option>二聯式發票</option>
+          <option>三聯式發票（需統編）</option>
+          <option>收據</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl" for="taxid">統一編號（選填）</label>
+        <input class="field" id="taxid" inputmode="numeric" maxlength="8" placeholder="8 碼數字">
+      </div>
+    </div>
+    <label class="lbl" for="note">備註（過敏、飲食需求、其他需求）</label>
+    <textarea class="field" id="note" maxlength="200"></textarea>
+
+    <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+    <div id="sum"></div>
+    <button class="btn" id="submit" type="submit">送出團購需求</button>
+    <div id="err" role="alert"></div>
+  </form>
+
+  <div class="done" id="done" hidden></div>
+</main>
+
+<script>
+const CONFIG = {
+  API_URL: "https://script.google.com/macros/s/AKfycbzMhpyzhby3shHABw67G27qvIHph0Dcnajnpdl5GXZyAG1O3DRYrocxtCCzQ0ZHiHte7Q/exec"
+};
+const IMG_BASE = "https://hsuanliu1995.github.io/lunchbox-order/";
+const $ = id => document.getElementById(id);
+let menu = [], minQty = 10, leadDays = 2;
+
+async function api(action, data = {}) {
+  const res = await fetch(CONFIG.API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action, ...data })
+  });
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error || "系統忙碌中，請再試一次");
+  return json;
+}
+
+function ymd(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function qtys() {
+  return menu.map((m, i) => ({ name: m.name, price: m.price, qty: Math.max(0, parseInt($("q" + i).value, 10) || 0) }));
+}
+
+function refresh() {
+  const rows = qtys();
+  const n = rows.reduce((s, r) => s + r.qty, 0);
+  const sum = rows.reduce((s, r) => s + r.qty * r.price, 0);
+  $("sum").textContent = n ? "合計 " + n + " 份，預估 " + sum + " 元（以我們回覆的報價為準）" : "";
+}
+
+async function init() {
+  const info = await api("corpMenu");
+  menu = info.menu;
+  minQty = info.minQty;
+  leadDays = info.leadDays;
+  $("rule").textContent = "團購至少 " + minQty + " 份，請至少提前 " + leadDays + " 天預訂。";
+  $("menu").innerHTML = menu.map((m, i) =>
+    '<div class="item">' +
+    (m.image ? '<img class="thumb" alt="" src="' + IMG_BASE + encodeURI(m.image) + '">' : "") +
+    '<div class="name">' + esc(m.name) + '<span class="price">' + m.price + ' 元／份</span></div>' +
+    '<input class="qty" id="q' + i + '" type="number" min="0" max="999" inputmode="numeric" placeholder="0">' +
+    "</div>").join("");
+  menu.forEach((_, i) => $("q" + i).addEventListener("input", refresh));
+  const min = new Date(); min.setDate(min.getDate() + leadDays);
+  $("date").min = ymd(min);
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+document.querySelectorAll('input[name="method"]').forEach(r => r.addEventListener("change", () => {
+  $("addr-box").hidden = document.querySelector('input[name="method"]:checked').value !== "外送";
+}));
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("err").textContent = "";
+  const items = qtys().filter(r => r.qty > 0).map(r => ({ name: r.name, qty: r.qty }));
+  const total = items.reduce((s, r) => s + r.qty, 0);
+  const method = document.querySelector('input[name="method"]:checked').value;
+  const v = id => $(id).value.trim();
+  let msg = "";
+  if (total < minQty) msg = "團購至少 " + minQty + " 份，目前 " + total + " 份";
+  else if (!v("date") || v("date") < $("date").min) msg = "請選擇 " + $("date").min + " 之後的日期";
+  else if (!v("time")) msg = "請填寫送達／取餐時間";
+  else if (method === "外送" && !v("addr")) msg = "外送請填寫送達地址";
+  else if (!v("company")) msg = "請填寫公司／單位名稱";
+  else if (!v("contact")) msg = "請填寫聯絡人";
+  else if (!/^[0-9+\-\s()]{8,20}$/.test(v("phone"))) msg = "請填寫正確的手機號碼";
+  else if (v("email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("email"))) msg = "Email 格式不正確";
+  else if (v("taxid") && !/^[0-9]{8}$/.test(v("taxid"))) msg = "統一編號請填 8 碼數字";
+  else if ($("invoice").value.indexOf("三聯") >= 0 && !v("taxid")) msg = "三聯式發票需要填統一編號";
+  if (msg) { $("err").textContent = msg; return; }
+
+  $("submit").disabled = true;
+  $("submit").textContent = "送出中…";
+  try {
+    const r = await api("corpOrder", {
+      items, method, date: v("date"), time: v("time"), address: v("addr"),
+      company: v("company"), contact: v("contact"), phone: v("phone"), email: v("email"),
+      invoice: $("invoice").value, taxId: v("taxid"), note: v("note"), website: v("website")
+    });
+    $("form").hidden = true;
+    $("done").hidden = false;
+    $("done").innerHTML = "<b>✅ 已收到團購需求</b><br>需求編號：" + esc(r.id) +
+      "<br>共 " + total + " 份，預估 " + r.total + " 元<br>我們會在 1 個工作天內與 " + esc(v("contact")) +
+      " 聯繫，確認報價、付款方式與送達細節。<br>也歡迎加入官方帳號：<br>" +
+      '<a href="https://line.me/R/ti/p/@641galin">瑞慶小食光 LINE 官方帳號</a>';
+    window.scrollTo(0, 0);
+  } catch (err) {
+    $("err").textContent = String(err.message || err);
+    $("submit").disabled = false;
+    $("submit").textContent = "送出團購需求";
+  }
+});
+
+init().catch(err => { $("err").textContent = "載入失敗：" + String(err.message || err); });
+</script>
+</body>
+</html>
